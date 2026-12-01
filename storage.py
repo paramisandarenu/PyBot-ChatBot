@@ -75,14 +75,23 @@ class ConversationStorage:
 
         title = next(
             (
-                message["content"]
+                message["content"].strip()
                 for message in messages
                 if message.get("role") == "user"
+                and message.get("content", "").strip()
             ),
             "New Conversation"
         )
 
-        title = title[:40]
+        # Keep titles readable and avoid cutting words
+        if len(title) > 40:
+            shortened_title = title[:40].rsplit(" ", 1)[0]
+
+            title = (
+                shortened_title
+                if shortened_title
+                else title[:40]
+            )
 
         existing_conversation = next(
             (

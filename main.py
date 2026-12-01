@@ -1207,6 +1207,18 @@ class PyBotApp:
             fg=COLORS["muted"]
         ).pack(anchor="w", pady=(5, 0))
 
+         # Delete all conversations button
+        self.make_button(
+            heading,
+            "🗑 Delete All",
+            self.delete_all_conversations,
+            COLORS["surface"],
+            "#FF8585",
+            COLORS["surface_hover"],
+            padx=14,
+            pady=9
+        ).pack(side="right", padx=5)
+
         self.history_list_parent = container
 
         # Search conversations
@@ -1876,6 +1888,42 @@ class PyBotApp:
         )
 
         self.show_history()
+
+    def delete_all_conversations(self):
+
+        if not self.all_conversations:
+            messagebox.showinfo(
+                "No Conversations",
+                "There are no saved conversations to delete."
+            )
+            return
+
+        confirm = messagebox.askyesno(
+            "Delete All Conversations",
+            "Are you sure you want to delete ALL saved conversations?\n\n"
+            "This action cannot be undone."
+        )
+
+        if not confirm:
+            return
+
+        # Delete all saved conversations
+        self.conversation_storage._write_conversations([])
+
+        # Clear the conversation list
+        self.all_conversations = []
+
+        # Clear the current conversation
+        self.current_conversation_id = None
+        self.messages = []
+
+        # Refresh the History page
+        self.show_history()
+
+        messagebox.showinfo(
+            "History Cleared",
+            "All saved conversations have been deleted successfully."
+        )
 
     # =================================================
     # SETTINGS
