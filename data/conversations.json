@@ -26,7 +26,7 @@
         ],
         "created_at": "2026-12-01T23:01:51",
         "updated_at": "2026-12-01T23:02:18",
-        "pinned": true
+        "pinned": false
     },
     {
         "id": "7cff8745-2b5c-4575-b7f2-c79624652d48",
@@ -84,7 +84,8 @@
             }
         ],
         "created_at": "2026-12-01T22:55:18",
-        "updated_at": "2026-12-01T22:56:23"
+        "updated_at": "2026-12-01T22:56:23",
+        "pinned": false
     },
     {
         "id": "d3782dad-50a1-4655-b716-7e31c32b3a12",
@@ -99,10 +100,20 @@
                 "role": "bot",
                 "content": "Python is widely used in web development, data science, automation, artificial intelligence, and machine learning.",
                 "timestamp": "2026-12-01T22:49:46"
+            },
+            {
+                "role": "user",
+                "content": "What is your name",
+                "timestamp": "2026-12-02T01:10:31"
+            },
+            {
+                "role": "bot",
+                "content": "I'm PyBot, your friendly Python-based chatbot.",
+                "timestamp": "2026-12-02T01:10:31"
             }
         ],
+        "pinned": true,
         "created_at": "2026-12-01T22:49:45",
-        "updated_at": "2026-12-01T22:49:46",
-        "pinned": false
+        "updated_at": "2026-12-02T01:10:31"
     }
 ]

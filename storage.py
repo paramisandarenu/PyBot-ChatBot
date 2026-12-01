@@ -97,6 +97,13 @@ class ConversationStorage:
             "id": conversation_id,
             "title": title,
             "messages": messages,
+
+            "pinned": (
+                existing_conversation.get("pinned", False)
+                if existing_conversation
+                else False
+            ),
+
             "created_at": (
                 existing_conversation.get("created_at", now)
                 if existing_conversation
