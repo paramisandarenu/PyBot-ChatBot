@@ -1110,6 +1110,62 @@ class PyBotApp:
         self.show_chat()
 
     # =================================================
+    # CONVERSATION SEARCH
+    # =================================================
+
+    def clear_history_search_placeholder(self, event=None):
+
+        if self.history_search_entry.get() == "Search conversations...":
+
+            self.history_search_entry.delete(0, "end")
+            self.history_search_entry.config(
+                fg=COLORS["text"]
+            )
+
+    def restore_history_search_placeholder(self, event=None):
+
+        if not self.history_search_entry.get().strip():
+
+            self.history_search_entry.delete(0, "end")
+            self.history_search_entry.insert(
+                0,
+                "Search conversations..."
+            )
+            self.history_search_entry.config(
+                fg=COLORS["muted"]
+            )
+
+            self.search_conversations()
+
+    def search_conversations(self, event=None):
+
+        query = self.history_search_entry.get().strip().lower()
+
+        if query == "search conversations...":
+            query = ""
+
+        # Search conversation titles and message contents
+        filtered_conversations = []
+
+        for conversation in self.all_conversations:
+
+            title = conversation.get("title", "").lower()
+
+            messages = conversation.get("messages", [])
+
+            message_text = " ".join(
+                message.get("content", "")
+                for message in messages
+            ).lower()
+
+            if query in title or query in message_text:
+                filtered_conversations.append(conversation)
+
+        self.display_history_conversations(
+            filtered_conversations
+        )
+
+    # =================================================
     # CONVERSATION HISTORY
     # =================================================
 
@@ -1151,17 +1207,116 @@ class PyBotApp:
             fg=COLORS["muted"]
         ).pack(anchor="w", pady=(5, 0))
 
-        conversations = self.conversation_storage.load_conversations()
+        self.history_list_parent = container
 
-        conversations.sort(
-            key=lambda item: item.get("updated_at", ""),
+        # Search conversations
+        search_container = tk.Frame(
+            container,
+            bg=COLORS["input"],
+            highlightbackground=COLORS["border"],
+            highlightthickness=1
+        )
+        search_container.pack(fill="x", pady=(0, 18))
+
+        tk.Label(
+            search_container,
+            text="⌕",
+            font=("Segoe UI", 20),
+            bg=COLORS["input"],
+            fg=COLORS["primary_light"]
+        ).pack(side="left", padx=(14, 8))
+
+        self.history_search_var = tk.StringVar()
+
+        self.history_search_entry = tk.Entry(
+            search_container,
+            textvariable=self.history_search_var,
+            font=("Segoe UI", 11),
+            bg=COLORS["input"],
+            fg=COLORS["text"],
+            insertbackground=COLORS["primary_light"],
+            relief="flat",
+            bd=0
+        )
+        self.history_search_entry.pack(
+            side="left",
+            fill="x",
+            expand=True,
+            padx=(0, 14),
+            pady=15
+        )
+
+        self.history_search_entry.insert(
+            0,
+            "Search conversations..."
+        )
+        self.history_search_entry.config(
+            fg=COLORS["muted"]
+        )
+
+        self.history_search_entry.bind(
+            "<FocusIn>",
+            self.clear_history_search_placeholder
+        )
+
+        self.history_search_entry.bind(
+            "<FocusOut>",
+            self.restore_history_search_placeholder
+        )
+
+        self.history_search_entry.bind(
+            "<KeyRelease>",
+            self.search_conversations
+        )
+
+                # Load all saved conversations
+        self.all_conversations = self.conversation_storage.load_conversations()
+
+        
+        self.all_conversations.sort(
+            key=lambda item: (
+                item.get("pinned", False),
+                item.get("updated_at", "")
+            ),
             reverse=True
         )
 
+        # Display all conversations initially
+        self.display_history_conversations(
+            self.all_conversations
+        )
+
+    # =================================================
+    # DISPLAY SEARCH RESULTS
+    # =================================================
+
+    def display_history_conversations(self, conversations):
+
+        # Remove previous results
+        if hasattr(self, "history_results_frame"):
+            self.history_results_frame.destroy()
+
+        self.history_results_frame = tk.Frame(
+            self.history_list_parent,
+            bg=COLORS["background"]
+        )
+        self.history_results_frame.pack(
+            fill="both",
+            expand=True
+        )
+
+        # No conversations found
         if not conversations:
 
+            if self.all_conversations:
+                title = "No matching conversations"
+                description = "Try another search keyword."
+            else:
+                title = "No conversations yet"
+                description = "Your saved conversations will appear here."
+
             empty_card = tk.Frame(
-                container,
+                self.history_results_frame,
                 bg=COLORS["surface"],
                 highlightbackground=COLORS["border"],
                 highlightthickness=1
@@ -1178,7 +1333,7 @@ class PyBotApp:
 
             tk.Label(
                 empty_card,
-                text="No conversations yet",
+                text=title,
                 font=("Segoe UI", 15, "bold"),
                 bg=COLORS["surface"],
                 fg=COLORS["text"]
@@ -1186,31 +1341,36 @@ class PyBotApp:
 
             tk.Label(
                 empty_card,
-                text="Your saved conversations will appear here.",
+                text=description,
                 font=("Segoe UI", 10),
                 bg=COLORS["surface"],
                 fg=COLORS["muted"]
             ).pack(pady=(0, 25))
 
-            self.make_button(
-                container,
-                "Start a New Conversation",
-                self.clear_chat,
-                COLORS["primary"],
-                "white",
-                COLORS["primary_hover"],
-                padx=18,
-                pady=11
-            ).pack(anchor="w", pady=10)
+            if not self.all_conversations:
+
+                self.make_button(
+                    self.history_results_frame,
+                    "Start a New Conversation",
+                    self.clear_chat,
+                    COLORS["primary"],
+                    "white",
+                    COLORS["primary_hover"],
+                    padx=18,
+                    pady=11
+                ).pack(anchor="w", pady=10)
 
             return
 
-        # Scrollable history list
+        # Scrollable results
         list_container = tk.Frame(
-            container,
+            self.history_results_frame,
             bg=COLORS["background"]
         )
-        list_container.pack(fill="both", expand=True)
+        list_container.pack(
+            fill="both",
+            expand=True
+        )
 
         history_canvas = tk.Canvas(
             list_container,
@@ -1267,8 +1427,10 @@ class PyBotApp:
                 conversation
             )
 
+   
     def create_history_card(self, parent, conversation):
 
+        # Main conversation card
         card = tk.Frame(
             parent,
             bg=COLORS["surface"],
@@ -1281,6 +1443,7 @@ class PyBotApp:
             padx=3
         )
 
+        # Conversation details
         details = tk.Frame(
             card,
             bg=COLORS["surface"]
@@ -1298,6 +1461,10 @@ class PyBotApp:
             "New Conversation"
         )
 
+        # Pinned indicator
+        if conversation.get("pinned", False):
+            title = "📌  " + title
+
         tk.Label(
             details,
             text=title,
@@ -1308,6 +1475,7 @@ class PyBotApp:
             justify="left"
         ).pack(anchor="w")
 
+        # Date information
         updated_at = conversation.get("updated_at", "")
 
         try:
@@ -1323,12 +1491,13 @@ class PyBotApp:
 
         tk.Label(
             details,
-            text=f"{message_count} messages  •  {date_text}",
+            text=f"💬 {message_count} messages  •  {date_text}",
             font=("Segoe UI", 8),
             bg=COLORS["surface"],
             fg=COLORS["muted"]
         ).pack(anchor="w", pady=(6, 0))
 
+        # Action buttons
         actions = tk.Frame(
             card,
             bg=COLORS["surface"]
@@ -1341,38 +1510,69 @@ class PyBotApp:
 
         conversation_id = conversation.get("id")
 
+        # Open
         self.make_button(
             actions,
-            "Open",
+            "↗ Open",
             lambda cid=conversation_id: self.open_conversation(cid),
             COLORS["primary"],
             "white",
             COLORS["primary_hover"],
-            padx=15,
+            padx=12,
             pady=8
-        ).pack(side="left", padx=4)
+        ).pack(side="left", padx=3)
 
+        # Export
         self.make_button(
             actions,
-            "Export",
+            "⇩ Export",
             lambda conv=conversation: self.export_conversation(conv),
             COLORS["surface_hover"],
             COLORS["primary_light"],
             COLORS["border"],
-            padx=13,
+            padx=10,
             pady=8
-        ).pack(side="left", padx=4)
+        ).pack(side="left", padx=3)
+
+        # Pin / Unpin
+        is_pinned = conversation.get("pinned", False)
+
+        pin_text = "📌" if is_pinned else "📍"
 
         self.make_button(
             actions,
-            "Delete",
+            pin_text,
+            lambda cid=conversation_id: self.toggle_pin_conversation(cid),
+            COLORS["surface_hover"],
+            COLORS["primary_light"],
+            COLORS["border"],
+            padx=11,
+            pady=8
+        ).pack(side="left", padx=3)
+
+        # Rename
+        self.make_button(
+            actions,
+            "✎ Rename",
+            lambda cid=conversation_id: self.rename_conversation(cid),
+            COLORS["surface_hover"],
+            COLORS["secondary"],
+            COLORS["border"],
+            padx=10,
+            pady=8
+        ).pack(side="left", padx=3)
+
+        # Delete
+        self.make_button(
+            actions,
+            "⌫ Delete",
             lambda cid=conversation_id: self.delete_conversation(cid),
             COLORS["surface_hover"],
             COLORS["secondary"],
             COLORS["border"],
-            padx=13,
+            padx=10,
             pady=8
-        ).pack(side="left", padx=4)
+        ).pack(side="left", padx=3)
 
     def open_conversation(self, conversation_id):
 
@@ -1548,6 +1748,103 @@ class PyBotApp:
                 f"Could not save the conversation.\n\n{error}"
             )
 
+    # =================================================
+    # RENAME CONVERSATION
+    # =================================================
+
+    def rename_conversation(self, conversation_id):
+
+        # Find the selected conversation
+        conversation = next(
+            (
+                conv for conv in self.all_conversations
+                if conv.get("id") == conversation_id
+            ),
+            None
+        )
+
+        if not conversation:
+            messagebox.showerror(
+                "Rename Conversation",
+                "Conversation not found."
+            )
+            return
+
+        # Ask for a new title
+        from tkinter import simpledialog
+
+        new_title = simpledialog.askstring(
+            "Rename Conversation",
+            "Enter a new conversation title:",
+            initialvalue=conversation.get(
+                "title",
+                "New Conversation"
+            ),
+            parent=self.root
+        )
+
+        if new_title is None:
+            return
+
+        new_title = new_title.strip()
+
+        if not new_title:
+            messagebox.showwarning(
+                "Invalid Title",
+                "Conversation title cannot be empty."
+            )
+            return
+
+        # Update the selected conversation
+        conversation["title"] = new_title
+
+        # Save updated conversations
+        self.conversation_storage._write_conversations(
+            self.all_conversations
+        )
+
+        # Refresh conversation history
+        self.show_history()
+
+    # =================================================
+    # PIN / UNPIN CONVERSATION
+    # =================================================
+
+    def toggle_pin_conversation(self, conversation_id):
+
+        # Find the selected conversation
+        conversation = next(
+            (
+                conv for conv in self.all_conversations
+                if conv.get("id") == conversation_id
+            ),
+            None
+        )
+
+        if not conversation:
+            messagebox.showerror(
+                "Pin Conversation",
+                "Conversation not found."
+            )
+            return
+
+        # Toggle pinned status
+        conversation["pinned"] = not conversation.get(
+            "pinned",
+            False
+        )
+
+        # Save updated conversations
+        self.conversation_storage._write_conversations(
+            self.all_conversations
+        )
+
+        # Refresh conversation history
+        self.show_history()
+    
+    # =================================================
+    # DELETE CONVERSATION
+    # =================================================
 
     def delete_conversation(self, conversation_id):
 

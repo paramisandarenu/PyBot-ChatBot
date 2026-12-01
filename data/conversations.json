@@ -1,49 +1,32 @@
 [
     {
-        "id": "0b805665-2555-4519-a14b-e3dfa976be91",
-        "title": "What can you do?",
+        "id": "bbcc2d7b-c4da-494f-a35e-9a61b3f901d0",
+        "title": "Python learning Discussion",
         "messages": [
             {
                 "role": "user",
-                "content": "What can you do?",
-                "timestamp": "2026-12-01T22:48:21"
+                "content": "hello",
+                "timestamp": "2026-12-01T23:01:51"
             },
             {
                 "role": "bot",
-                "content": "I can help with basic questions about Python, technology, education, and general topics.",
-                "timestamp": "2026-12-01T22:48:22"
+                "content": "Hello! I'm PyBot. Ready for a conversation?",
+                "timestamp": "2026-12-01T23:01:51"
             },
             {
                 "role": "user",
-                "content": "What is Python?",
-                "timestamp": "2026-12-01T22:48:25"
+                "content": "tell me about python",
+                "timestamp": "2026-12-01T23:02:17"
             },
             {
                 "role": "bot",
                 "content": "Python is a high-level, interpreted programming language known for its simple syntax and readability.",
-                "timestamp": "2026-12-01T22:48:25"
+                "timestamp": "2026-12-01T23:02:18"
             }
         ],
-        "created_at": "2026-12-01T22:48:21",
-        "updated_at": "2026-12-01T22:48:25"
-    },
-    {
-        "id": "d3782dad-50a1-4655-b716-7e31c32b3a12",
-        "title": "What is Python?",
-        "messages": [
-            {
-                "role": "user",
-                "content": "What is Python?",
-                "timestamp": "2026-12-01T22:49:45"
-            },
-            {
-                "role": "bot",
-                "content": "Python is widely used in web development, data science, automation, artificial intelligence, and machine learning.",
-                "timestamp": "2026-12-01T22:49:46"
-            }
-        ],
-        "created_at": "2026-12-01T22:49:45",
-        "updated_at": "2026-12-01T22:49:46"
+        "created_at": "2026-12-01T23:01:51",
+        "updated_at": "2026-12-01T23:02:18",
+        "pinned": true
     },
     {
         "id": "7cff8745-2b5c-4575-b7f2-c79624652d48",
@@ -104,31 +87,22 @@
         "updated_at": "2026-12-01T22:56:23"
     },
     {
-        "id": "bbcc2d7b-c4da-494f-a35e-9a61b3f901d0",
-        "title": "hello",
+        "id": "d3782dad-50a1-4655-b716-7e31c32b3a12",
+        "title": "What is Python?",
         "messages": [
             {
                 "role": "user",
-                "content": "hello",
-                "timestamp": "2026-12-01T23:01:51"
+                "content": "What is Python?",
+                "timestamp": "2026-12-01T22:49:45"
             },
             {
                 "role": "bot",
-                "content": "Hello! I'm PyBot. Ready for a conversation?",
-                "timestamp": "2026-12-01T23:01:51"
-            },
-            {
-                "role": "user",
-                "content": "tell me about python",
-                "timestamp": "2026-12-01T23:02:17"
-            },
-            {
-                "role": "bot",
-                "content": "Python is a high-level, interpreted programming language known for its simple syntax and readability.",
-                "timestamp": "2026-12-01T23:02:18"
+                "content": "Python is widely used in web development, data science, automation, artificial intelligence, and machine learning.",
+                "timestamp": "2026-12-01T22:49:46"
             }
         ],
-        "created_at": "2026-12-01T23:01:51",
-        "updated_at": "2026-12-01T23:02:18"
+        "created_at": "2026-12-01T22:49:45",
+        "updated_at": "2026-12-01T22:49:46",
+        "pinned": false
     }
 ]
