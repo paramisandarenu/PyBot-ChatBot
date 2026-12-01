@@ -289,6 +289,22 @@ RESPONSE_RULES = [
         ]
     },
 
+    #-----------------------------------------
+    #RESPONSE_RULES
+    #------------------------------------------
+    {
+    "patterns": [
+        r"\btell me about yourself\b",
+        r"\bwho are you\b",
+        r"\bintroduce yourself\b",
+        r"\bdescribe yourself\b"
+    ],
+    "responses": [
+        "Hello! I'm PyBot, a rule-based chatbot developed using Python. I can respond to different topics through predefined conversation patterns and help make everyday conversations more engaging.",
+        "I'm PyBot, your friendly offline chatbot! I use Python, regular expressions, and predefined response rules to understand messages and generate suitable replies."
+    ]
+},
+
     # -----------------------------------------
     # GOODBYE
     # -----------------------------------------

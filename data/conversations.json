@@ -1,0 +1,106 @@
+[
+    {
+        "id": "0b805665-2555-4519-a14b-e3dfa976be91",
+        "title": "What can you do?",
+        "messages": [
+            {
+                "role": "user",
+                "content": "What can you do?",
+                "timestamp": "2026-12-01T22:48:21"
+            },
+            {
+                "role": "bot",
+                "content": "I can help with basic questions about Python, technology, education, and general topics.",
+                "timestamp": "2026-12-01T22:48:22"
+            },
+            {
+                "role": "user",
+                "content": "What is Python?",
+                "timestamp": "2026-12-01T22:48:25"
+            },
+            {
+                "role": "bot",
+                "content": "Python is a high-level, interpreted programming language known for its simple syntax and readability.",
+                "timestamp": "2026-12-01T22:48:25"
+            }
+        ],
+        "created_at": "2026-12-01T22:48:21",
+        "updated_at": "2026-12-01T22:48:25"
+    },
+    {
+        "id": "d3782dad-50a1-4655-b716-7e31c32b3a12",
+        "title": "What is Python?",
+        "messages": [
+            {
+                "role": "user",
+                "content": "What is Python?",
+                "timestamp": "2026-12-01T22:49:45"
+            },
+            {
+                "role": "bot",
+                "content": "Python is widely used in web development, data science, automation, artificial intelligence, and machine learning.",
+                "timestamp": "2026-12-01T22:49:46"
+            }
+        ],
+        "created_at": "2026-12-01T22:49:45",
+        "updated_at": "2026-12-01T22:49:46"
+    },
+    {
+        "id": "7cff8745-2b5c-4575-b7f2-c79624652d48",
+        "title": "Tell me about yourself",
+        "messages": [
+            {
+                "role": "user",
+                "content": "Tell me about yourself",
+                "timestamp": "2026-12-01T22:55:18"
+            },
+            {
+                "role": "bot",
+                "content": "I'm PyBot, your friendly offline chatbot! I use Python, regular expressions, and predefined response rules to understand messages and generate suitable replies.",
+                "timestamp": "2026-12-01T22:55:19"
+            },
+            {
+                "role": "user",
+                "content": "What can you do?",
+                "timestamp": "2026-12-01T22:55:41"
+            },
+            {
+                "role": "bot",
+                "content": "I'm designed for simple conversations using pattern matching and predefined responses.",
+                "timestamp": "2026-12-01T22:55:41"
+            },
+            {
+                "role": "user",
+                "content": "What can you do?",
+                "timestamp": "2026-12-01T22:55:57"
+            },
+            {
+                "role": "bot",
+                "content": "I'm designed for simple conversations using pattern matching and predefined responses.",
+                "timestamp": "2026-12-01T22:55:57"
+            },
+            {
+                "role": "user",
+                "content": "Tell me about Python",
+                "timestamp": "2026-12-01T22:56:13"
+            },
+            {
+                "role": "bot",
+                "content": "Python is widely used in web development, data science, automation, artificial intelligence, and machine learning.",
+                "timestamp": "2026-12-01T22:56:13"
+            },
+            {
+                "role": "user",
+                "content": "Explain Artificial Intelligence",
+                "timestamp": "2026-12-01T22:56:23"
+            },
+            {
+                "role": "bot",
+                "content": "Artificial Intelligence enables computer systems to perform tasks such as learning, reasoning, and recognising patterns.",
+                "timestamp": "2026-12-01T22:56:23"
+            }
+        ],
+        "created_at": "2026-12-01T22:55:18",
+        "updated_at": "2026-12-01T22:56:23"
+    }
+]

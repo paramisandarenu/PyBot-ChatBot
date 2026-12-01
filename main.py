@@ -1,8 +1,10 @@
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from datetime import datetime
+
 from chatbot import Chatbot
+from storage import ConversationStorage, SettingsStorage
 
 
 # =====================================================
@@ -41,6 +43,17 @@ class PyBotApp:
         self.root = root
         self.bot = Chatbot()
 
+        # Storage
+        self.conversation_storage = ConversationStorage()
+        self.settings_storage = SettingsStorage()
+
+        self.current_conversation_id = None
+        self.current_messages = []
+
+        self.settings = self.settings_storage.load_settings()
+
+        self.nav_items = {}
+
         self.root.title("PyBot | AI Chat Assistant")
         self.root.geometry("1280x800")
         self.root.minsize(1000, 650)
@@ -48,7 +61,9 @@ class PyBotApp:
 
         self.setup_styles()
         self.build_layout()
+
         self.show_welcome_message()
+        self.show_chat()
 
     # =================================================
     # STYLES
@@ -93,8 +108,28 @@ class PyBotApp:
         )
 
         self.build_header()
-        self.build_chat_area()
-        self.build_input_area()
+
+        # Workspace holds the different pages
+        self.workspace = tk.Frame(
+            self.content_area,
+            bg=COLORS["background"]
+        )
+        self.workspace.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.build_chat_page()
+
+        self.history_page = tk.Frame(
+            self.workspace,
+            bg=COLORS["background"]
+        )
+
+        self.settings_page = tk.Frame(
+            self.workspace,
+            bg=COLORS["background"]
+        )
 
     # =================================================
     # SIDEBAR
@@ -171,7 +206,6 @@ class PyBotApp:
             pady=13
         ).pack(fill="x", padx=18, pady=(0, 34))
 
-        # Navigation title
         tk.Label(
             self.sidebar,
             text="WORKSPACE",
@@ -180,9 +214,23 @@ class PyBotApp:
             fg=COLORS["muted"]
         ).pack(anchor="w", padx=24, pady=(0, 12))
 
-        self.sidebar_item("◈", "Chat Assistant", active=True)
-        self.sidebar_item("◷", "Conversation History")
-        self.sidebar_item("⚙", "Settings")
+        self.sidebar_item(
+            "◈",
+            "Chat Assistant",
+            self.show_chat
+        )
+
+        self.sidebar_item(
+            "◷",
+            "Conversation History",
+            self.show_history
+        )
+
+        self.sidebar_item(
+            "⚙",
+            "Settings",
+            self.show_settings
+        )
 
         # About section
         about = tk.Frame(
@@ -224,34 +272,86 @@ class PyBotApp:
             fg=COLORS["muted"]
         ).pack(side="bottom", pady=(0, 5))
 
-    def sidebar_item(self, icon, title, active=False):
-
-        bg = COLORS["surface"] if active else COLORS["sidebar"]
-        fg = COLORS["primary_light"] if active else COLORS["secondary"]
+    def sidebar_item(self, icon, title, command):
 
         item = tk.Frame(
             self.sidebar,
-            bg=bg,
+            bg=COLORS["sidebar"],
             cursor="hand2"
         )
         item.pack(fill="x", padx=14, pady=3)
 
-        tk.Label(
+        icon_label = tk.Label(
             item,
             text=icon,
             font=("Segoe UI", 14),
-            bg=bg,
-            fg=COLORS["primary_light"] if active else COLORS["muted"],
-            width=3
-        ).pack(side="left", padx=(8, 0), pady=12)
+            bg=COLORS["sidebar"],
+            fg=COLORS["muted"],
+            width=3,
+            cursor="hand2"
+        )
+        icon_label.pack(side="left", padx=(8, 0), pady=12)
 
-        tk.Label(
+        title_label = tk.Label(
             item,
             text=title,
-            font=("Segoe UI", 10, "bold" if active else "normal"),
-            bg=bg,
-            fg=fg
-        ).pack(side="left", pady=12)
+            font=("Segoe UI", 10),
+            bg=COLORS["sidebar"],
+            fg=COLORS["secondary"],
+            cursor="hand2"
+        )
+        title_label.pack(side="left", pady=12)
+
+        self.nav_items[title] = (
+            item,
+            icon_label,
+            title_label
+        )
+
+        for widget in (item, icon_label, title_label):
+            widget.bind(
+                "<Button-1>",
+                lambda event, action=command: action()
+            )
+
+    def update_sidebar_selection(self, selected):
+
+        for title, widgets in self.nav_items.items():
+
+            item, icon_label, title_label = widgets
+
+            active = title == selected
+
+            bg = (
+                COLORS["surface"]
+                if active
+                else COLORS["sidebar"]
+            )
+
+            item.configure(bg=bg)
+
+            icon_label.configure(
+                bg=bg,
+                fg=(
+                    COLORS["primary_light"]
+                    if active
+                    else COLORS["muted"]
+                )
+            )
+
+            title_label.configure(
+                bg=bg,
+                fg=(
+                    COLORS["primary_light"]
+                    if active
+                    else COLORS["secondary"]
+                ),
+                font=(
+                    ("Segoe UI", 10, "bold")
+                    if active
+                    else ("Segoe UI", 10)
+                )
+            )
 
     # =================================================
     # HEADER
@@ -275,21 +375,23 @@ class PyBotApp:
         )
         title_area.pack(side="left", padx=30, pady=17)
 
-        tk.Label(
+        self.header_title = tk.Label(
             title_area,
             text="Chat Assistant",
             font=("Segoe UI", 18, "bold"),
             bg=COLORS["header"],
             fg=COLORS["text"]
-        ).pack(anchor="w")
+        )
+        self.header_title.pack(anchor="w")
 
-        tk.Label(
+        self.header_subtitle = tk.Label(
             title_area,
             text="Start a conversation with PyBot",
             font=("Segoe UI", 9),
             bg=COLORS["header"],
             fg=COLORS["muted"]
-        ).pack(anchor="w", pady=(2, 0))
+        )
+        self.header_subtitle.pack(anchor="w", pady=(2, 0))
 
         status = tk.Frame(
             header,
@@ -313,6 +415,92 @@ class PyBotApp:
             fg=COLORS["success"]
         ).pack(side="left")
 
+    def update_header(self, title, subtitle):
+
+        self.header_title.config(text=title)
+        self.header_subtitle.config(text=subtitle)
+
+    # =================================================
+    # PAGE NAVIGATION
+    # =================================================
+
+    def hide_pages(self):
+
+        for page in (
+            self.chat_page,
+            self.history_page,
+            self.settings_page
+        ):
+            page.pack_forget()
+
+    def show_chat(self):
+
+        self.hide_pages()
+
+        self.chat_page.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.update_header(
+            "Chat Assistant",
+            "Start a conversation with PyBot"
+        )
+
+        self.update_sidebar_selection("Chat Assistant")
+
+        self.message_entry.focus_set()
+
+    def show_history(self):
+
+        self.hide_pages()
+
+        self.history_page.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.update_header(
+            "Conversation History",
+            "View and manage your previous conversations"
+        )
+
+        self.update_sidebar_selection("Conversation History")
+
+        self.build_history_page()
+
+    def show_settings(self):
+
+        self.hide_pages()
+
+        self.settings_page.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.update_header(
+            "Settings",
+            "Customize your PyBot experience"
+        )
+
+        self.update_sidebar_selection("Settings")
+
+        self.build_settings_page()
+
+    # =================================================
+    # CHAT PAGE
+    # =================================================
+
+    def build_chat_page(self):
+
+        self.chat_page = tk.Frame(
+            self.workspace,
+            bg=COLORS["background"]
+        )
+
+        self.build_chat_area()
+        self.build_input_area()
+
     # =================================================
     # CHAT AREA
     # =================================================
@@ -320,7 +508,7 @@ class PyBotApp:
     def build_chat_area(self):
 
         chat_container = tk.Frame(
-            self.content_area,
+            self.chat_page,
             bg=COLORS["background"]
         )
         chat_container.pack(
@@ -394,10 +582,11 @@ class PyBotApp:
 
     def scroll_chat(self, event):
 
-        self.canvas.yview_scroll(
-            int(-1 * (event.delta / 120)),
-            "units"
-        )
+        if self.canvas.winfo_exists():
+            self.canvas.yview_scroll(
+                int(-1 * (event.delta / 120)),
+                "units"
+            )
 
     # =================================================
     # INPUT AREA
@@ -406,7 +595,7 @@ class PyBotApp:
     def build_input_area(self):
 
         bottom = tk.Frame(
-            self.content_area,
+            self.chat_page,
             bg=COLORS["background"]
         )
         bottom.pack(fill="x", padx=28, pady=(5, 22))
@@ -457,10 +646,7 @@ class PyBotApp:
             self.restore_placeholder
         )
 
-        self.message_entry.bind(
-            "<Return>",
-            self.send_message
-        )
+        self.update_enter_binding()
 
         self.make_button(
             input_card,
@@ -480,6 +666,19 @@ class PyBotApp:
             bg=COLORS["background"],
             fg=COLORS["muted"]
         ).pack(pady=(10, 0))
+
+    def update_enter_binding(self):
+
+        if self.settings.get("enter_to_send", True):
+
+            self.message_entry.bind(
+                "<Return>",
+                self.send_message
+            )
+
+        else:
+
+            self.message_entry.unbind("<Return>")
 
     def clear_placeholder(self, event=None):
 
@@ -559,7 +758,6 @@ class PyBotApp:
         )
         welcome.pack(fill="x", pady=(75, 20))
 
-        # Icon
         icon_frame = tk.Frame(
             welcome,
             bg=COLORS["surface"],
@@ -639,7 +837,13 @@ class PyBotApp:
     # CHAT MESSAGES
     # =================================================
 
-    def add_message(self, sender, message, is_user=False):
+    def add_message(
+        self,
+        sender,
+        message,
+        is_user=False,
+        timestamp=None
+    ):
 
         message_row = tk.Frame(
             self.chat_frame,
@@ -703,17 +907,24 @@ class PyBotApp:
             pady=(0, 7)
         )
 
-        tk.Label(
-            message_card,
-            text=datetime.now().strftime("%I:%M %p"),
-            font=("Segoe UI", 8),
-            bg=bubble_color,
-            fg=COLORS["muted"]
-        ).pack(
-            anchor="e",
-            padx=16,
-            pady=(0, 10)
-        )
+        if self.settings.get("show_timestamps", True):
+
+            display_time = timestamp
+
+            if not display_time:
+                display_time = datetime.now().strftime("%I:%M %p")
+
+            tk.Label(
+                message_card,
+                text=display_time,
+                font=("Segoe UI", 8),
+                bg=bubble_color,
+                fg=COLORS["muted"]
+            ).pack(
+                anchor="e",
+                padx=16,
+                pady=(0, 10)
+            )
 
         self.root.after(
             80,
@@ -721,7 +932,7 @@ class PyBotApp:
         )
 
     # =================================================
-    # SEND MESSAGE
+    # SEND MESSAGE AND SAVE
     # =================================================
 
     def send_message(self, event=None):
@@ -729,36 +940,90 @@ class PyBotApp:
         user_message = self.message_entry.get().strip()
 
         if not user_message:
-            return
+            return "break"
 
         if user_message == self.placeholder:
-            return
+            return "break"
 
         self.message_entry.delete(0, "end")
         self.message_entry.config(
             fg=COLORS["text"]
         )
 
+        user_timestamp = datetime.now()
+
         self.add_message(
             "You",
             user_message,
-            is_user=True
+            is_user=True,
+            timestamp=user_timestamp.strftime("%I:%M %p")
         )
 
-        bot_response = self.bot.get_response(
-            user_message
+        # Store the user's message
+        self.current_messages.append({
+            "role": "user",
+            "content": user_message,
+            "timestamp": user_timestamp.isoformat(timespec="seconds")
+        })
+
+        self.current_conversation_id = (
+            self.conversation_storage.save_conversation(
+                self.current_messages,
+                self.current_conversation_id
+            )
         )
+
+        # Generate bot response
+        bot_response = self.bot.get_response(user_message)
+
+        # Keep the current conversation separate if the user
+        # starts another conversation before this response appears.
+        conversation_id = self.current_conversation_id
+        conversation_messages = self.current_messages
 
         self.root.after(
             350,
-            lambda: self.add_message(
-                "PyBot",
+            lambda: self.finish_bot_response(
                 bot_response,
-                is_user=False
+                conversation_id,
+                conversation_messages
             )
         )
 
         self.message_entry.focus_set()
+
+        return "break"
+
+    def finish_bot_response(
+        self,
+        response,
+        conversation_id,
+        conversation_messages
+    ):
+
+        bot_timestamp = datetime.now()
+
+        conversation_messages.append({
+            "role": "bot",
+            "content": response,
+            "timestamp": bot_timestamp.isoformat(timespec="seconds")
+        })
+
+        self.conversation_storage.save_conversation(
+            conversation_messages,
+            conversation_id
+        )
+
+        # Display the response only if this conversation
+        # is still the currently open conversation.
+        if self.current_conversation_id == conversation_id:
+
+            self.add_message(
+                "PyBot",
+                response,
+                is_user=False,
+                timestamp=bot_timestamp.strftime("%I:%M %p")
+            )
 
     def send_suggestion(self, prompt):
 
@@ -776,6 +1041,10 @@ class PyBotApp:
 
     def clear_chat(self):
 
+        # Start a new conversation without deleting old ones
+        self.current_conversation_id = None
+        self.current_messages = []
+
         for widget in self.chat_frame.winfo_children():
             widget.destroy()
 
@@ -783,7 +1052,620 @@ class PyBotApp:
 
         self.message_entry.delete(0, "end")
         self.restore_placeholder()
-        self.message_entry.focus_set()
+
+        self.show_chat()
+
+    # =================================================
+    # CONVERSATION HISTORY
+    # =================================================
+
+    def build_history_page(self):
+
+        for widget in self.history_page.winfo_children():
+            widget.destroy()
+
+        container = tk.Frame(
+            self.history_page,
+            bg=COLORS["background"]
+        )
+        container.pack(
+            fill="both",
+            expand=True,
+            padx=35,
+            pady=30
+        )
+
+        heading = tk.Frame(
+            container,
+            bg=COLORS["background"]
+        )
+        heading.pack(fill="x", pady=(0, 22))
+
+        tk.Label(
+            heading,
+            text="Your Conversations",
+            font=("Segoe UI", 20, "bold"),
+            bg=COLORS["background"],
+            fg=COLORS["text"]
+        ).pack(anchor="w")
+
+        tk.Label(
+            heading,
+            text="Select a conversation to continue where you left off.",
+            font=("Segoe UI", 10),
+            bg=COLORS["background"],
+            fg=COLORS["muted"]
+        ).pack(anchor="w", pady=(5, 0))
+
+        conversations = self.conversation_storage.load_conversations()
+
+        conversations.sort(
+            key=lambda item: item.get("updated_at", ""),
+            reverse=True
+        )
+
+        if not conversations:
+
+            empty_card = tk.Frame(
+                container,
+                bg=COLORS["surface"],
+                highlightbackground=COLORS["border"],
+                highlightthickness=1
+            )
+            empty_card.pack(fill="x", pady=20)
+
+            tk.Label(
+                empty_card,
+                text="◷",
+                font=("Segoe UI", 30),
+                bg=COLORS["surface"],
+                fg=COLORS["primary_light"]
+            ).pack(pady=(25, 8))
+
+            tk.Label(
+                empty_card,
+                text="No conversations yet",
+                font=("Segoe UI", 15, "bold"),
+                bg=COLORS["surface"],
+                fg=COLORS["text"]
+            ).pack(pady=(0, 6))
+
+            tk.Label(
+                empty_card,
+                text="Your saved conversations will appear here.",
+                font=("Segoe UI", 10),
+                bg=COLORS["surface"],
+                fg=COLORS["muted"]
+            ).pack(pady=(0, 25))
+
+            self.make_button(
+                container,
+                "Start a New Conversation",
+                self.clear_chat,
+                COLORS["primary"],
+                "white",
+                COLORS["primary_hover"],
+                padx=18,
+                pady=11
+            ).pack(anchor="w", pady=10)
+
+            return
+
+        # Scrollable history list
+        list_container = tk.Frame(
+            container,
+            bg=COLORS["background"]
+        )
+        list_container.pack(fill="both", expand=True)
+
+        history_canvas = tk.Canvas(
+            list_container,
+            bg=COLORS["background"],
+            highlightthickness=0
+        )
+        history_canvas.pack(
+            side="left",
+            fill="both",
+            expand=True
+        )
+
+        scrollbar = ttk.Scrollbar(
+            list_container,
+            orient="vertical",
+            command=history_canvas.yview
+        )
+        scrollbar.pack(side="right", fill="y")
+
+        history_canvas.configure(
+            yscrollcommand=scrollbar.set
+        )
+
+        cards_frame = tk.Frame(
+            history_canvas,
+            bg=COLORS["background"]
+        )
+
+        window_id = history_canvas.create_window(
+            (0, 0),
+            window=cards_frame,
+            anchor="nw"
+        )
+
+        cards_frame.bind(
+            "<Configure>",
+            lambda event: history_canvas.configure(
+                scrollregion=history_canvas.bbox("all")
+            )
+        )
+
+        history_canvas.bind(
+            "<Configure>",
+            lambda event: history_canvas.itemconfigure(
+                window_id,
+                width=event.width
+            )
+        )
+
+        for conversation in conversations:
+
+            self.create_history_card(
+                cards_frame,
+                conversation
+            )
+
+    def create_history_card(self, parent, conversation):
+
+        card = tk.Frame(
+            parent,
+            bg=COLORS["surface"],
+            highlightbackground=COLORS["border"],
+            highlightthickness=1
+        )
+        card.pack(
+            fill="x",
+            pady=7,
+            padx=3
+        )
+
+        details = tk.Frame(
+            card,
+            bg=COLORS["surface"]
+        )
+        details.pack(
+            side="left",
+            fill="both",
+            expand=True,
+            padx=17,
+            pady=15
+        )
+
+        title = conversation.get(
+            "title",
+            "New Conversation"
+        )
+
+        tk.Label(
+            details,
+            text=title,
+            font=("Segoe UI", 11, "bold"),
+            bg=COLORS["surface"],
+            fg=COLORS["text"],
+            wraplength=500,
+            justify="left"
+        ).pack(anchor="w")
+
+        updated_at = conversation.get("updated_at", "")
+
+        try:
+            date_text = datetime.fromisoformat(
+                updated_at
+            ).strftime("%d %b %Y  •  %I:%M %p")
+        except (ValueError, TypeError):
+            date_text = "Date unavailable"
+
+        message_count = len(
+            conversation.get("messages", [])
+        )
+
+        tk.Label(
+            details,
+            text=f"{message_count} messages  •  {date_text}",
+            font=("Segoe UI", 8),
+            bg=COLORS["surface"],
+            fg=COLORS["muted"]
+        ).pack(anchor="w", pady=(6, 0))
+
+        actions = tk.Frame(
+            card,
+            bg=COLORS["surface"]
+        )
+        actions.pack(
+            side="right",
+            padx=14,
+            pady=14
+        )
+
+        conversation_id = conversation.get("id")
+
+        self.make_button(
+            actions,
+            "Open",
+            lambda cid=conversation_id: self.open_conversation(cid),
+            COLORS["primary"],
+            "white",
+            COLORS["primary_hover"],
+            padx=15,
+            pady=8
+        ).pack(side="left", padx=4)
+
+        self.make_button(
+            actions,
+            "Delete",
+            lambda cid=conversation_id: self.delete_conversation(cid),
+            COLORS["surface_hover"],
+            COLORS["secondary"],
+            COLORS["border"],
+            padx=13,
+            pady=8
+        ).pack(side="left", padx=4)
+
+    def open_conversation(self, conversation_id):
+
+        conversation = self.conversation_storage.get_conversation(
+            conversation_id
+        )
+
+        if not conversation:
+            messagebox.showerror(
+                "Conversation Not Found",
+                "This conversation could not be loaded."
+            )
+            self.show_history()
+            return
+
+        self.current_conversation_id = conversation_id
+
+        self.current_messages = [
+            message.copy()
+            for message in conversation.get("messages", [])
+        ]
+
+        for widget in self.chat_frame.winfo_children():
+            widget.destroy()
+
+        if not self.current_messages:
+            self.show_welcome_message()
+
+        else:
+
+            for message in self.current_messages:
+
+                is_user = message.get("role") == "user"
+
+                timestamp = message.get("timestamp")
+
+                if timestamp:
+                    try:
+                        timestamp = datetime.fromisoformat(
+                            timestamp
+                        ).strftime("%I:%M %p")
+                    except (ValueError, TypeError):
+                        timestamp = None
+
+                self.add_message(
+                    "You" if is_user else "PyBot",
+                    message.get("content", ""),
+                    is_user=is_user,
+                    timestamp=timestamp
+                )
+
+        self.show_chat()
+
+    def delete_conversation(self, conversation_id):
+
+        confirm = messagebox.askyesno(
+            "Delete Conversation",
+            "Are you sure you want to permanently delete this conversation?"
+        )
+
+        if not confirm:
+            return
+
+        self.conversation_storage.delete_conversation(
+            conversation_id
+        )
+
+        if self.current_conversation_id == conversation_id:
+
+            self.current_conversation_id = None
+            self.current_messages = []
+
+            for widget in self.chat_frame.winfo_children():
+                widget.destroy()
+
+            self.show_welcome_message()
+
+        messagebox.showinfo(
+            "Conversation Deleted",
+            "The conversation has been deleted successfully."
+        )
+
+        self.show_history()
+
+    # =================================================
+    # SETTINGS
+    # =================================================
+
+    def build_settings_page(self):
+
+        for widget in self.settings_page.winfo_children():
+            widget.destroy()
+
+        container = tk.Frame(
+            self.settings_page,
+            bg=COLORS["background"]
+        )
+        container.pack(
+            fill="both",
+            expand=True,
+            padx=35,
+            pady=30
+        )
+
+        tk.Label(
+            container,
+            text="Preferences",
+            font=("Segoe UI", 20, "bold"),
+            bg=COLORS["background"],
+            fg=COLORS["text"]
+        ).pack(anchor="w")
+
+        tk.Label(
+            container,
+            text="Manage how PyBot behaves during your conversations.",
+            font=("Segoe UI", 10),
+            bg=COLORS["background"],
+            fg=COLORS["muted"]
+        ).pack(anchor="w", pady=(5, 24))
+
+        # Message settings
+        settings_card = tk.Frame(
+            container,
+            bg=COLORS["surface"],
+            highlightbackground=COLORS["border"],
+            highlightthickness=1
+        )
+        settings_card.pack(fill="x")
+
+        tk.Label(
+            settings_card,
+            text="CHAT PREFERENCES",
+            font=("Segoe UI", 9, "bold"),
+            bg=COLORS["surface"],
+            fg=COLORS["primary_light"]
+        ).pack(anchor="w", padx=20, pady=(18, 12))
+
+        self.timestamp_var = tk.BooleanVar(
+            value=self.settings.get("show_timestamps", True)
+        )
+
+        self.enter_var = tk.BooleanVar(
+            value=self.settings.get("enter_to_send", True)
+        )
+
+        self.create_setting_option(
+            settings_card,
+            "Show message timestamps",
+            "Display the time each message was sent.",
+            self.timestamp_var
+        )
+
+        self.create_setting_option(
+            settings_card,
+            "Press Enter to send",
+            "Send your message by pressing the Enter key.",
+            self.enter_var
+        )
+
+        # Save settings
+        buttons = tk.Frame(
+            container,
+            bg=COLORS["background"]
+        )
+        buttons.pack(anchor="w", pady=22)
+
+        self.make_button(
+            buttons,
+            "Save Settings",
+            self.save_settings,
+            COLORS["primary"],
+            "white",
+            COLORS["primary_hover"],
+            padx=20,
+            pady=11
+        ).pack(side="left", padx=(0, 10))
+
+        self.make_button(
+            buttons,
+            "Reset to Default",
+            self.reset_settings,
+            COLORS["surface"],
+            COLORS["secondary"],
+            COLORS["surface_hover"],
+            padx=18,
+            pady=11
+        ).pack(side="left")
+
+        tk.Label(
+            container,
+            text="Your preferences are stored locally on this computer.",
+            font=("Segoe UI", 9),
+            bg=COLORS["background"],
+            fg=COLORS["muted"]
+        ).pack(anchor="w", pady=(5, 0))
+
+    def create_setting_option(
+        self,
+        parent,
+        title,
+        description,
+        variable
+    ):
+
+        option = tk.Frame(
+            parent,
+            bg=COLORS["surface"]
+        )
+        option.pack(
+            fill="x",
+            padx=20,
+            pady=12
+        )
+
+        text_area = tk.Frame(
+            option,
+            bg=COLORS["surface"]
+        )
+        text_area.pack(
+            side="left",
+            fill="x",
+            expand=True
+        )
+
+        tk.Label(
+            text_area,
+            text=title,
+            font=("Segoe UI", 11, "bold"),
+            bg=COLORS["surface"],
+            fg=COLORS["text"]
+        ).pack(anchor="w")
+
+        tk.Label(
+            text_area,
+            text=description,
+            font=("Segoe UI", 9),
+            bg=COLORS["surface"],
+            fg=COLORS["muted"]
+        ).pack(anchor="w", pady=(4, 0))
+
+        checkbox = tk.Checkbutton(
+            option,
+            variable=variable,
+            bg=COLORS["surface"],
+            fg=COLORS["primary_light"],
+            activebackground=COLORS["surface"],
+            activeforeground=COLORS["primary_light"],
+            selectcolor=COLORS["header"],
+            relief="flat",
+            bd=0,
+            cursor="hand2"
+        )
+        checkbox.pack(side="right", padx=12)
+
+        tk.Frame(
+            parent,
+            bg=COLORS["border"],
+            height=1
+        ).pack(fill="x", padx=20, pady=(5, 0))
+
+    def save_settings(self):
+
+        self.settings = {
+            "show_timestamps": self.timestamp_var.get(),
+            "enter_to_send": self.enter_var.get()
+        }
+
+        self.settings_storage.save_settings(
+            self.settings
+        )
+
+        self.update_enter_binding()
+
+        # Refresh the current chat to apply timestamp preference
+        for widget in self.chat_frame.winfo_children():
+            widget.destroy()
+
+        if self.current_messages:
+
+            for message in self.current_messages:
+
+                is_user = message.get("role") == "user"
+
+                timestamp = message.get("timestamp")
+
+                if timestamp:
+                    try:
+                        timestamp = datetime.fromisoformat(
+                            timestamp
+                        ).strftime("%I:%M %p")
+                    except (ValueError, TypeError):
+                        timestamp = None
+
+                self.add_message(
+                    "You" if is_user else "PyBot",
+                    message.get("content", ""),
+                    is_user=is_user,
+                    timestamp=timestamp
+                )
+
+        else:
+            self.show_welcome_message()
+
+        messagebox.showinfo(
+            "Settings Saved",
+            "Your preferences have been saved successfully."
+        )
+
+    def reset_settings(self):
+
+        confirm = messagebox.askyesno(
+            "Reset Settings",
+            "Restore all settings to their default values?"
+        )
+
+        if not confirm:
+            return
+
+        self.settings = self.settings_storage.reset_settings()
+
+        self.build_settings_page()
+
+        self.update_enter_binding()
+
+        # Refresh messages using default timestamp preference
+        for widget in self.chat_frame.winfo_children():
+            widget.destroy()
+
+        if self.current_messages:
+
+            for message in self.current_messages:
+
+                is_user = message.get("role") == "user"
+
+                timestamp = message.get("timestamp")
+
+                if timestamp:
+                    try:
+                        timestamp = datetime.fromisoformat(
+                            timestamp
+                        ).strftime("%I:%M %p")
+                    except (ValueError, TypeError):
+                        timestamp = None
+
+                self.add_message(
+                    "You" if is_user else "PyBot",
+                    message.get("content", ""),
+                    is_user=is_user,
+                    timestamp=timestamp
+                )
+
+        else:
+            self.show_welcome_message()
+
+        messagebox.showinfo(
+            "Settings Reset",
+            "PyBot settings have been restored to their defaults."
+        )
 
 
 # =====================================================
