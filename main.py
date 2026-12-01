@@ -1,6 +1,6 @@
 
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 from datetime import datetime
 
 from chatbot import Chatbot
@@ -648,6 +648,19 @@ class PyBotApp:
 
         self.update_enter_binding()
 
+               # Clear current conversation button
+        self.make_button(
+            input_card,
+            "Clear Chat",
+            self.clear_current_conversation,
+            COLORS["surface_hover"],
+            COLORS["secondary"],
+            COLORS["border"],
+            padx=16,
+            pady=12
+        ).pack(side="right", padx=(4, 9), pady=8)
+
+        # Send button
         self.make_button(
             input_card,
             "Send  ➤",
@@ -657,7 +670,7 @@ class PyBotApp:
             COLORS["primary_hover"],
             padx=23,
             pady=12
-        ).pack(side="right", padx=9, pady=8)
+        ).pack(side="right", padx=4, pady=8)
 
         tk.Label(
             bottom,
@@ -1036,6 +1049,47 @@ class PyBotApp:
         self.send_message()
 
     # =================================================
+    # CLEAR CURRENT CONVERSATION
+    # =================================================
+
+    def clear_current_conversation(self):
+
+        if not self.current_messages:
+            messagebox.showinfo(
+                "Clear Chat",
+                "There are no messages to clear."
+            )
+            return
+
+        confirm = messagebox.askyesno(
+            "Clear Current Conversation",
+            "Are you sure you want to clear this conversation?\n\n"
+            "Your saved conversation will remain in History."
+        )
+
+        if not confirm:
+            return
+
+        # Keep the old conversation saved in History.
+        # Start a fresh conversation.
+        self.current_conversation_id = None
+        self.current_messages = []
+
+        # Remove displayed messages
+        for widget in self.chat_frame.winfo_children():
+            widget.destroy()
+
+        # Display the welcome screen
+        self.show_welcome_message()
+
+        # Reset message input
+        self.message_entry.delete(0, "end")
+        self.restore_placeholder()
+
+        # Stay on the Chat Assistant page
+        self.show_chat()
+
+    # =================================================
     # NEW CONVERSATION
     # =================================================
 
@@ -1300,6 +1354,17 @@ class PyBotApp:
 
         self.make_button(
             actions,
+            "Export",
+            lambda conv=conversation: self.export_conversation(conv),
+            COLORS["surface_hover"],
+            COLORS["primary_light"],
+            COLORS["border"],
+            padx=13,
+            pady=8
+        ).pack(side="left", padx=4)
+
+        self.make_button(
+            actions,
             "Delete",
             lambda cid=conversation_id: self.delete_conversation(cid),
             COLORS["surface_hover"],
@@ -1360,6 +1425,129 @@ class PyBotApp:
                 )
 
         self.show_chat()
+    # =================================================
+    # EXPORT CONVERSATION
+    # =================================================
+
+    def export_conversation(self, conversation):
+
+        title = conversation.get(
+            "title",
+            "PyBot Conversation"
+        )
+
+        messages = conversation.get("messages", [])
+
+        if not messages:
+            messagebox.showwarning(
+                "Export Conversation",
+                "This conversation has no messages to export."
+            )
+            return
+
+        # Create a safe filename
+        safe_title = "".join(
+            char if char.isalnum() or char in " -_"
+            else "_"
+            for char in title
+        ).strip()
+
+        if not safe_title:
+            safe_title = "PyBot Conversation"
+
+        # Ask the user where to save the file
+        file_path = filedialog.asksaveasfilename(
+            title="Export PyBot Conversation",
+            initialfile=f"{safe_title}.txt",
+            defaultextension=".txt",
+            filetypes=[
+                ("Text Files", "*.txt"),
+                ("All Files", "*.*")
+            ]
+        )
+
+        # User cancelled the save window
+        if not file_path:
+            return
+
+        try:
+
+            export_content = []
+
+            export_content.append("PYBOT CONVERSATION")
+            export_content.append("=" * 50)
+            export_content.append(f"Title: {title}")
+
+            updated_at = conversation.get("updated_at", "")
+
+            try:
+                date_text = datetime.fromisoformat(
+                    updated_at
+                ).strftime("%d %B %Y, %I:%M %p")
+            except (ValueError, TypeError):
+                date_text = "Unavailable"
+
+            export_content.append(f"Last Updated: {date_text}")
+            export_content.append("=" * 50)
+            export_content.append("")
+
+            # Add all conversation messages
+            for message in messages:
+
+                role = message.get("role", "bot")
+
+                sender = (
+                    "You"
+                    if role == "user"
+                    else "PyBot"
+                )
+
+                content = message.get("content", "")
+
+                timestamp = message.get("timestamp", "")
+
+                if timestamp:
+                    try:
+                        timestamp = datetime.fromisoformat(
+                            timestamp
+                        ).strftime("%I:%M %p")
+                    except (ValueError, TypeError):
+                        timestamp = ""
+
+                if timestamp:
+                    export_content.append(
+                        f"{sender} ({timestamp}):"
+                    )
+                else:
+                    export_content.append(f"{sender}:")
+
+                export_content.append(content)
+                export_content.append("")
+
+            export_content.append("=" * 50)
+            export_content.append("Exported from PyBot Chat Assistant")
+
+            # Write the text file
+            with open(
+                file_path,
+                "w",
+                encoding="utf-8"
+            ) as file:
+
+                file.write("\n".join(export_content))
+
+            messagebox.showinfo(
+                "Export Successful",
+                "Your conversation has been exported successfully!"
+            )
+
+        except OSError as error:
+
+            messagebox.showerror(
+                "Export Failed",
+                f"Could not save the conversation.\n\n{error}"
+            )
+
 
     def delete_conversation(self, conversation_id):
 
