@@ -94,5 +94,153 @@
         "pinned": false,
         "created_at": "2026-12-02T01:25:10",
         "updated_at": "2026-12-02T01:25:10"
+    },
+    {
+        "id": "bfe176b7-9e80-41cb-a2f1-f8908b2068af",
+        "title": "What is Python?",
+        "messages": [
+            {
+                "role": "user",
+                "content": "What is Python?",
+                "timestamp": "2026-12-02T01:32:24"
+            },
+            {
+                "role": "bot",
+                "content": "Python is a popular programming language that helps developers build many different types of applications.",
+                "timestamp": "2026-12-02T01:32:24"
+            },
+            {
+                "role": "user",
+                "content": "Tell me about yourself",
+                "timestamp": "2026-12-02T01:32:30"
+            },
+            {
+                "role": "bot",
+                "content": "Hello! I'm PyBot, a rule-based chatbot developed using Python. I can respond to different topics through predefined conversation patterns and help make everyday conversations more engaging.",
+                "timestamp": "2026-12-02T01:32:30"
+            }
+        ],
+        "pinned": false,
+        "created_at": "2026-12-02T01:32:24",
+        "updated_at": "2026-12-02T01:32:30"
+    },
+    {
+        "id": "d4c9bb1f-0d8e-46cf-a0a4-9ac1cf05663a",
+        "title": "Hello, how are you?",
+        "messages": [
+            {
+                "role": "user",
+                "content": "Hello, how are you?",
+                "timestamp": "2026-12-02T01:33:59"
+            },
+            {
+                "role": "bot",
+                "content": "Hey! What would you like to talk about?",
+                "timestamp": "2026-12-02T01:33:59"
+            }
+        ],
+        "pinned": false,
+        "created_at": "2026-12-02T01:33:59",
+        "updated_at": "2026-12-02T01:33:59"
+    },
+    {
+        "id": "2127b020-1304-47b6-b91a-6b0b369d49ce",
+        "title": "Hello, how are you?",
+        "messages": [
+            {
+                "role": "user",
+                "content": "Hello, how are you?",
+                "timestamp": "2026-12-02T02:03:35"
+            },
+            {
+                "role": "bot",
+                "content": "Hey! What would you like to talk about?",
+                "timestamp": "2026-12-02T02:03:55"
+            }
+        ],
+        "pinned": false,
+        "created_at": "2026-12-02T02:03:35",
+        "updated_at": "2026-12-02T02:03:55"
+    },
+    {
+        "id": "39c385e9-614d-4edd-89c6-f67c56b2f8d5",
+        "title": "What is Python?",
+        "messages": [
+            {
+                "role": "user",
+                "content": "What is Python?",
+                "timestamp": "2026-12-02T02:15:41"
+            },
+            {
+                "role": "bot",
+                "content": "Python is a popular programming language that helps developers build many different types of applications.",
+                "timestamp": "2026-12-02T02:15:42"
+            },
+            {
+                "role": "user",
+                "content": "Tell me about yourself",
+                "timestamp": "2026-12-02T02:15:50"
+            }
+        ],
+        "pinned": false,
+        "created_at": "2026-12-02T02:15:42",
+        "updated_at": "2026-12-02T02:16:02"
+    },
+    {
+        "id": "507230d1-601b-4eb3-a715-61972c5ce931",
+        "title": "hello",
+        "messages": [
+            {
+                "role": "user",
+                "content": "hello",
+                "timestamp": "2026-12-02T02:34:16"
+            },
+            {
+                "role": "bot",
+                "content": "Hi there! It's nice to chat with you.",
+                "timestamp": "2026-12-02T02:35:47"
+            }
+        ],
+        "pinned": false,
+        "created_at": "2026-12-02T02:33:06",
+        "updated_at": "2026-12-02T02:35:47"
+    },
+    {
+        "id": "21bc55c5-6357-4d1c-9b3e-97694c551fb4",
+        "title": "New Conversation",
+        "messages": [
+            {
+                "role": "bot",
+                "content": "I'm a rule-based chatbot, so I can currently answer questions from my predefined topics.",
+                "timestamp": "2026-12-02T02:39:24"
+            }
+        ],
+        "pinned": false,
+        "created_at": "2026-12-02T02:39:23",
+        "updated_at": "2026-12-02T02:39:33"
+    },
+    {
+        "id": "b2ca049a-752a-4a1b-a396-d8e177ebd12b",
+        "title": "hi",
+        "messages": [
+            {
+                "role": "user",
+                "content": "hi",
+                "timestamp": "2026-12-02T03:00:16"
+            },
+            {
+                "role": "bot",
+                "content": "Hello! Welcome back. How can I help you today?",
+                "timestamp": "2026-12-02T03:00:16"
+            },
+            {
+                "role": "bot",
+                "content": "Hi there! It's nice to chat with you.",
+                "timestamp": "2026-12-02T03:00:48"
+            }
+        ],
+        "pinned": false,
+        "created_at": "2026-12-02T03:00:16",
+        "updated_at": "2026-12-02T03:00:59"
     }
 ]

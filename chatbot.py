@@ -32,10 +32,12 @@ class Chatbot:
 
         return message
 
-    def get_response(self, user_message):
+    def get_response(self, user_message, previous_response=None):
         """
         Find a matching conversation pattern and return
-        a suitable predefined response.
+        a suitable response.
+
+        Avoid repeating the previous response when possible.
         """
 
         # Validate input
@@ -56,12 +58,29 @@ class Chatbot:
 
                 if re.search(pattern, message, re.IGNORECASE):
 
+                    available_responses = [
+                        response
+                        for response in rule["responses"]
+                        if response != previous_response
+                    ]
+
+                    if available_responses:
+                        return get_random_response(available_responses)
+
                     return get_random_response(rule["responses"])
 
-        # Return a fallback response
+        # Fallback responses
+        available_responses = [
+            response
+            for response in FALLBACK_RESPONSES
+            if response != previous_response
+        ]
+
+        if available_responses:
+            return get_random_response(available_responses)
+
         return get_random_response(FALLBACK_RESPONSES)
-
-
+    
 # ==========================================
 # SIMPLE CONSOLE TESTING
 # ==========================================
